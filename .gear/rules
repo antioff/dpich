@@ -1,0 +1,12 @@
+# Правила gear для dpich (AltLinux).
+# dpich/          каталог ru/dpi-ch из github.com/hyperion-cs/dpi-checkers
+#                 по тегу dpich-v<версия>, без изменений, плюс LICENSE;
+# vendor/         зависимости Go (go mod vendor);
+# node_modules/   инструменты сборки веб-интерфейса (package-lock.json).
+# Всё это обновляет ./update-sources.sh; сборка идёт без сети.
+spec: dpich.spec
+tar: dpich name=@name@-@version@
+tar: vendor name=@name@-vendor-@version@ base=vendor
+tar: node_modules name=@name@-node_modules-@version@ base=node_modules
+copy: files/*
+copy: patches/*.patch

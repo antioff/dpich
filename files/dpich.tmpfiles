@@ -1,0 +1,3 @@
+# Отчёты dpich-check: каталог и удаление отчётов старше 180 дней
+d /var/lib/dpich 0750 _dpich _dpich -
+d /var/lib/dpich/reports 0750 _dpich _dpich 180d

@@ -1,0 +1,12 @@
+# Проверка раз в сутки, со случайной задержкой до часа.
+# После установки выключен: systemctl enable --now dpich-check.timer
+[Unit]
+Description=Daily DPI-CH check of DPI restrictions
+
+[Timer]
+OnCalendar=daily
+RandomizedDelaySec=1h
+Persistent=true
+
+[Install]
+WantedBy=timers.target

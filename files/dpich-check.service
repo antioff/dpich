@@ -1,0 +1,30 @@
+# Одна полная проверка блокировок; отчёт в /var/lib/dpich/reports.
+# Запускается таймером dpich-check.timer или вручную:
+#   systemctl start dpich-check.service
+[Unit]
+Description=DPI-CH: full check of DPI restrictions
+Documentation=https://github.com/hyperion-cs/dpi-checkers/tree/main/ru/dpi-ch
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+User=_dpich
+Group=_dpich
+WorkingDirectory=/var/lib/dpich
+ExecStart=/usr/bin/dpich --all --cfg /etc/dpich/config.yaml
+# обычно проверка идёт несколько минут; первая дольше: качается справочник
+TimeoutStartSec=1h
+Nice=10
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/dpich
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_NETLINK AF_UNIX

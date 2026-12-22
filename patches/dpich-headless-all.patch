@@ -1,0 +1,76 @@
+diff --git a/tui/screens/all.go b/tui/screens/all.go
+index a836351..cc6b1f3 100644
+--- a/tui/screens/all.go
++++ b/tui/screens/all.go
+@@ -117,6 +117,11 @@ func (model *All) Update(msg tea.Msg) tea.Cmd {
+ 	return nil
+ }
+ 
++// Outcome returns the final message and whether the report has been saved.
++func (model *All) Outcome() (string, bool) {
++	return model.progress.Msg, !model.fetching && model.progress.State == fullcheck.StateOk
++}
++
+ func (model *All) View() string {
+ 	var lines []string
+ 	frame := model.spinner.View()
+diff --git a/tui/tui.go b/tui/tui.go
+index 72350c6..88c468a 100644
+--- a/tui/tui.go
++++ b/tui/tui.go
+@@ -2,7 +2,9 @@ package tui
+ 
+ import (
+ 	"context"
++	"errors"
+ 	"fmt"
++	"os"
+ 	"strings"
+ 
+ 	"charm.land/bubbles/v2/spinner"
+@@ -10,6 +12,7 @@ import (
+ 	tea "charm.land/bubbletea/v2"
+ 	"charm.land/lipgloss/v2"
+ 	"github.com/charmbracelet/x/ansi"
++	"github.com/charmbracelet/x/term"
+ 	"github.com/hyperion-cs/dpi-checkers/ru/dpi-ch/checkers/fullcheck"
+ 	"github.com/hyperion-cs/dpi-checkers/ru/dpi-ch/config"
+ 	"github.com/hyperion-cs/dpi-checkers/ru/dpi-ch/internal/checkmenu"
+@@ -48,6 +51,9 @@ type rootModel struct {
+ type startupMsg struct{}
+ 
+ func Tui(opt TuiOpt) error {
++	if cfg := config.Get(); cfg.All.Flag && cfg.All.AutoExit && !term.IsTerminal(os.Stdin.Fd()) {
++		return headlessAll(opt)
++	}
+ 	fmt.Print(ansi.EraseEntireScreen, ansi.CursorHomePosition)
+ 	if _, err := tea.NewProgram(newRootModel(opt)).Run(); err != nil {
+ 		return fmt.Errorf("could not start tui: %w", err)
+@@ -55,6 +61,27 @@ func Tui(opt TuiOpt) error {
+ 	return nil
+ }
+ 
++// headlessAll runs --all with auto-exit without a terminal (systemd, cron):
++// no keyboard input, no screen drawing, only the final result line. Unlike the
++// interactive mode it returns an error when the report was not saved.
++func headlessAll(opt TuiOpt) error {
++	final, err := tea.NewProgram(newRootModel(opt), tea.WithInput(nil), tea.WithoutRenderer()).Run()
++	if err != nil {
++		return fmt.Errorf("all checks: %w", err)
++	}
++	if rm, ok := final.(rootModel); ok {
++		if all, ok := rm.screen.(*screens.All); ok {
++			msg, saved := all.Outcome()
++			if saved {
++				fmt.Println(msg)
++				return nil
++			}
++			return fmt.Errorf("all checks: %s", msg)
++		}
++	}
++	return errors.New("all checks: stopped before completion")
++}
++
+ func (rm rootModel) Init() tea.Cmd {
+ 	if rm.offline {
+ 		return nil
